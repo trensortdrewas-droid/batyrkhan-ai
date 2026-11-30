@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Батырхан AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101114;color:white;font-family:Arial;height:100dvh;display:flex;flex-direction:column}
+header{padding:16px;background:#191a20;border-bottom:1px solid #333}
+header h2{margin:0}
+#chat{flex:1;overflow-y:auto;padding:15px}
+.msg{padding:12px 15px;margin:10px 0;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.user{background:#343849;margin-left:15%;border-bottom-right-radius:5px}
+.bot{background:#202127;margin-right:10%;border-bottom-left-radius:5px}
+footer{padding:12px;background:#191a20}
+.area{display:flex;gap:8px}
+textarea{flex:1;resize:none;border-radius:15px;padding:12px;background:#272831;color:white;border:1px solid #444;font-size:16px}
+button{border:0;border-radius:14px;padding:12px;background:#6578ff;color:white;font-size:16px}
+</style>
+</head>
+<body>
+<header>
+<h2>⚡ Батырхан AI</h2>
+<small>AI чат</small>
+</header>
+
+<div id="chat">
+<div class="msg bot">Сәлем! Мен Батырхан AI. Сұрағыңды жаз!</div>
+</div>
+
+<footer>
+<div class="area">
+<textarea id="input" placeholder="Сұрағыңды жаз..." rows="1"></textarea>
+<button onclick="send()">➤</button>
+</div>
+</footer>
+
+<script>
+let messages=[];
+
+async function send(){
+ const input=document.getElementById("input");
+ const text=input.value.trim();
+ if(!text)return;
+
+ input.value="";
+ add("user",text);
+ messages.push({role:"user",content:text});
+
+ const wait=add("bot","Жауап дайындалып жатыр...");
+
+ try{
+  const r=await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({messages})
+  });
+
+  const data=await r.json();
+  if(!r.ok)throw Error(data.error||"Сервер қатесі");
+
+  wait.textContent=data.reply||data.answer||"Жауап жоқ";
+  messages.push({role:"assistant",content:wait.textContent});
+ }catch(e){
+  wait.textContent="Қате: серверге қосылмады.";
+ }
+}
+
+function add(role,text){
+ const d=document.createElement("div");
+ d.className="msg "+role;
+ d.textContent=text;
+ document.getElementById("chat").appendChild(d);
+ document.getElementById("chat").scrollTop=999999;
+ return d;
+}
+
+document.getElementById("input").addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  send();
+ }
+});
+</script>
+</body>
+  </html>
